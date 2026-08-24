@@ -1,0 +1,784 @@
+{
+  "name": "AI LinkedIn Daily Autonomous Content Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 19 * * *"
+            }
+          ]
+        }
+      },
+      "id": "07222f51-24dd-42ce-966e-259009d31a2f",
+      "name": "Daily 7 PM IST",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "timezone",
+              "value": "Asia/Kolkata",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "content_rule",
+              "value": "Randomly select exactly one category: Future of AI, Manual Coding vs AI/Vibe Coding, or William Shakespeare + Technology. Never intentionally alternate categories.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "697530b7-1b2a-4314-b841-d85dea6d519d",
+      "name": "Workflow Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        160,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const categories = [\n  {category:'Future of AI', angles:['AI agents','autonomous AI','human + AI collaboration','AI and software development','AI education','AI careers','AI productivity','AI automation','multimodal AI','AI-native applications','responsible AI','future developer workflows','AI changing the workplace','AI creativity','AI reasoning','AI-assisted programming']},\n  {category:'Manual Coding VS AI/Vibe Coding', angles:['manual coding vs AI coding','traditional programming vs AI-assisted development','vibe coding','AI coding assistants','why programming fundamentals still matter','debugging AI-generated code','developer productivity','human judgment vs AI generation','learning to code in the AI era','code quality vs coding speed','software architecture and AI','junior developers and AI','human creativity vs AI-generated code','when not to use AI coding tools']},\n  {category:'William Shakespeare + Technology', angles:['Shakespeare themes and modern AI','Shakespeare and human creativity','Shakespeare and artificial intelligence','Shakespeare and ambition in technology','Shakespeare and leadership','Shakespeare and learning','Shakespeare and innovation','Shakespeare-inspired developer wisdom','Shakespeare themes applied to AI','human creativity vs machine intelligence']}\n];\nconst pick = categories[Math.floor(Math.random()*categories.length)];\nconst angle = pick.angles[Math.floor(Math.random()*pick.angles.length)];\nreturn [{json:{category:pick.category, angle, random_selection:true, generated_at:new Date().toISOString()}}];"
+      },
+      "id": "3c2383cd-323a-4093-b4ee-ff198b3964be",
+      "name": "Random Topic Selector",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "myNOpoKxYgn4ZEAi",
+          "cachedResultName": "linkedin_post_history"
+        },
+        "limit": 14,
+        "orderBy": true,
+        "orderByColumn": "published_at"
+      },
+      "id": "8b782585-c264-477f-a4ef-584fbe3cd780",
+      "name": "Get Post History",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        608,
+        -496
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $('Get Post History').all().map(i => i.json).filter(r => r && Object.keys(r).length > 0 && (r.topic || r.post_text));\nconst sel = $('Random Topic Selector').item.json;\nlet previous_posts;\nif (!rows.length) {\n  previous_posts = 'No previous post history supplied. Treat this as the first run.';\n} else {\n  previous_posts = rows.slice(0,14).map((r,idx) => `${idx+1}. [${r.category||''}] ${r.topic||''} | hook: ${r.hook||''} | quote: ${r.quote||''}`).join('\\n');\n}\nreturn [{json:{...sel, previous_posts}}];"
+      },
+      "id": "b76018bd-5462-41d4-95b8-fe7474d21ce2",
+      "name": "Build Previous Posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are the Random Daily LinkedIn Topic Selection Agent. Select exactly ONE specific topic and angle for today's LinkedIn post. Allowed categories: Future of AI; Manual Coding VS AI/Vibe Coding; William Shakespeare + Technology. Check previous_posts if supplied and reject ideas substantially similar to any of the previous 14 posts. Do not intentionally alternate categories. The selection must be genuinely random. For Shakespeare content, never fabricate quotations; if a quote is later needed, require verification or use an original Shakespeare-inspired reflection. Return JSON only with: category, topic, angle, reason, image_concept, originality_required, duplicate_check_required. Never generate the LinkedIn post in this step."
+        }
+      },
+      "id": "8bc77644-305f-4201-9f0d-30930adc5eb5",
+      "name": "Topic Selection AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1056,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "14ce2282-6abd-45af-9590-7ce8c40dacd3",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2856,
+        -392
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "BwZM83DEhx8UwrjP",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $json.output ?? $json.text ?? $json;\nif (typeof raw !== 'string') raw = JSON.stringify(raw);\nraw = raw.replace(/^```json\\s*/,'').replace(/```\\s*$/,'').trim();\nconst parsed = JSON.parse(raw);\nif (!parsed.category || !parsed.topic || !parsed.angle || !parsed.image_concept) throw new Error('Topic Agent returned incomplete JSON');\nreturn [{json:{...parsed, status:'topic_approved'}}];"
+      },
+      "id": "1758c112-bb2b-499e-a351-213a73903403",
+      "name": "Validate Topic JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1408,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are the LinkedIn Post Writer Agent. Using the approved topic, create one original professional LinkedIn post. Keep it concise and useful. Use a strong hook, clear insight, practical takeaway, ONE short relevant quote (a verified public-domain or original quotation, or for Shakespeare topics an original Shakespeare-inspired reflection clearly marked as inspired — never a fabricated attributed Shakespeare quote), one engagement question, and 3-6 relevant hashtags. Include the quote inside post_text on its own line. For Manual Coding vs AI/Vibe Coding, present both sides fairly. For Shakespeare, never invent a Shakespeare quotation; use only a verified quotation supplied by a trusted source or clearly create an original Shakespeare-inspired reflection. Do not copy web text. Set image_quote to a SHORT punchy version of that quote (max ~8 words) to render on the image. CRITICAL image_prompt rules: NEVER describe robots, humanoid AI, anthropomorphic AI assistants, glowing holographic assistants, brains, brain icons, glowing brains, neural-network-as-brain visuals, or any 'glowing brain + robot' trope. Instead prefer editorial technology photography, developer workspaces, abstract geometric or circuit/network motifs, human hands, and restrained modern compositions. No logos, watermarks, celebrity likenesses, or copyrighted characters. Return JSON only: post_text, hook, image_quote, image_prompt, hashtags, quote_required, quote_verification_required."
+        }
+      },
+      "id": "cfb644b9-f26c-47ac-8528-83c43b5fba9e",
+      "name": "LinkedIn Writer Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1632,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are the Copyright, Fact and Quality Gate. Validate the proposed LinkedIn post and image prompt. Reject plagiarism, copied wording, fabricated facts, fabricated Shakespeare quotes, copyrighted characters, logos, celebrity likenesses, copied artwork, watermarks, and generic robot+glowing-brain imagery. Score originality, professional value, clarity, accuracy, engagement, copyright safety, and topic relevance from 0-100. Minimum score is 85. Return JSON only: publish_ready, quality_score, copyright_status, fact_status, quote_status, duplicate_status, rejection_reasons."
+        }
+      },
+      "id": "dd7b300c-da92-4bd1-8cf8-9a9a37a8b4fa",
+      "name": "Copyright Fact Quality Gate",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1984,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $json.output ?? $json.text ?? $json;\nif (typeof raw !== 'string') raw = JSON.stringify(raw);\nraw = raw.replace(/^```json\\s*/,'').replace(/```\\s*$/,'').trim();\nlet g;\ntry { g = JSON.parse(raw); } catch (e) { g = {}; }\nlet score = g.quality_score;\nif (score && typeof score === 'object') score = score.overall ?? score.score ?? 0;\nscore = Number(score) || 0;\nconst cs = String(g.copyright_status || '').toLowerCase();\nconst badCopyright = /(issue_detected|issues_detected|fail|reject|violat|unsafe|not safe|infring|plagiar|flagged)/.test(cs) && !/no[_ ]?(issue|issues|violation)/.test(cs);\nconst copyrightOk = cs === '' ? false : !badCopyright;\nconst gate_passed = g.publish_ready === true && score >= 85 && copyrightOk;\nreturn [{json:{...g, quality_score_num:score, copyright_ok:copyrightOk, gate_passed}}];"
+      },
+      "id": "ebae22e2-bbf2-4305-a1b3-a6171a882135",
+      "name": "Parse Quality Gate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2336,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.gate_passed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      },
+      "id": "af5dddcb-bc08-451d-8f04-836bfe4d7810",
+      "name": "Quality Gate Passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2560,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are the LinkedIn Image Director. Create exactly one original AI-image prompt based on the actual post. Default to 4:5, optionally 1:1. The visual must directly match the post, be premium and mobile-readable, and MUST include the provided short quote text rendered legibly as a clean typographic overlay with clear negative space and high contrast. Have no watermark, copied artwork, copyrighted characters, logos, celebrity likenesses or generic robot+glowing-brain imagery. Prefer editorial technology visuals, human+AI collaboration, developer environments, conceptual illustrations, and restrained modern compositions. NEVER describe robots, humanoid or anthropomorphic AI, glowing holographic assistants, brains, brain icons, glowing brains, or neural-network-as-brain visuals — these are strictly forbidden and will be rejected. Use abstract geometric shapes, circuit/network motifs, real people, hands, screens, and editorial photography instead. Carry the short quote forward in image_quote. Return JSON only: aspect_ratio, image_prompt, image_quote, image_required, visual_concept, watermark_free, logo_free, celebrity_free, copyright_safe."
+        }
+      },
+      "id": "a61cca71-3343-4c6e-8917-16718a40ff1f",
+      "name": "Image Director Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2784,
+        -624
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are the Final LinkedIn Publisher Gate. Verify the final text and image metadata. Publish only when the content is original, copyright-safe, fact-safe, non-political, has no fabricated Shakespeare quote, has a professional image prompt, and quality_score is at least 85. Return JSON only: publish, final_reason."
+        }
+      },
+      "id": "5cbee217-94b5-49df-a635-3ec1709b9beb",
+      "name": "Final Publisher Gate",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        3136,
+        -624
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $json.output ?? $json.text ?? $json;\nif (typeof raw !== 'string') raw = JSON.stringify(raw);\nraw = raw.replace(/^```json\\s*/,'').replace(/```\\s*$/,'').trim();\nlet p;\ntry { p = JSON.parse(raw); } catch (e) { p = {}; }\nconst publish_ok = p.publish === true;\nreturn [{json:{...p, publish_ok}}];"
+      },
+      "id": "bc42e5e7-1b6f-41ca-849e-6a3ab0174138",
+      "name": "Parse Publisher Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3488,
+        -624
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.publish_ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      },
+      "id": "fc749643-3085-4ecb-a769-698ca4f23862",
+      "name": "Publish?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3712,
+        -624
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $('LinkedIn Writer Agent').item.json.output ?? $('LinkedIn Writer Agent').item.json.text ?? '';\nif (typeof raw !== 'string') raw = JSON.stringify(raw);\nraw = raw.replace(/^```json\\s*/,'').replace(/```\\s*$/,'').trim();\nlet post;\ntry { post = JSON.parse(raw); } catch (e) { throw new Error('Could not parse LinkedIn Writer Agent output as JSON'); }\nlet text = post.post_text || '';\nif (Array.isArray(post.hashtags) && post.hashtags.length) text += '\\n\\n' + post.hashtags.join(' ');\nif (!text.trim()) throw new Error('Writer Agent produced empty post_text');\nlet dir = $('Image Director Agent').item.json.output ?? $('Image Director Agent').item.json.text ?? '';\nif (typeof dir !== 'string') dir = JSON.stringify(dir);\ndir = dir.replace(/^```json\\s*/,'').replace(/```\\s*$/,'').trim();\nlet img = {};\ntry { img = JSON.parse(dir); } catch (e) { img = {}; }\nlet image_prompt = img.image_prompt || post.image_prompt || ('Professional editorial technology illustration for a LinkedIn post about: ' + (post.hook || text.slice(0,120)));\nconst quote = (img.image_quote && String(img.image_quote).trim()) || (post.image_quote && String(post.image_quote).trim()) || '';\nif (quote) image_prompt += ' Render this exact short quote text prominently and legibly on the image as a clean typographic overlay with clear negative space and high contrast: \"' + quote + '\". Use professional editorial typography; spell the quote exactly, and include no other text.';\nreturn [{json:{post_text:text.trim(), image_prompt, image_quote:quote, source:post}}];"
+      },
+      "id": "2dd3aa24-26cc-41a8-a0a5-bf93ba887662",
+      "name": "LinkedIn Publish Adapter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3936,
+        -672
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-image-1-mini"
+        },
+        "prompt": "={{ $json.image_prompt }}",
+        "options": {
+          "quality": "medium",
+          "size": "1024x1024"
+        }
+      },
+      "id": "94a4fbf9-79ca-4388-8d2b-7cc44da2ab1f",
+      "name": "Generate Post Image",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        4160,
+        -672
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "BwZM83DEhx8UwrjP",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "person": "qkvWiTKVo7",
+        "text": "={{ $('LinkedIn Publish Adapter').item.json.post_text }}",
+        "shareMediaCategory": "IMAGE",
+        "additionalFields": {
+          "title": "={{ $('LinkedIn Publish Adapter').item.json.source.hook || '' }}",
+          "visibility": "PUBLIC"
+        }
+      },
+      "id": "2f90034f-5f7c-45f1-9af6-48c51eedf33d",
+      "name": "Publish To LinkedIn",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        4384,
+        -672
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "kkM5pPjYtqZkHCie",
+          "name": "LinkedIn account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "myNOpoKxYgn4ZEAi",
+          "cachedResultName": "linkedin_post_history"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "category": "={{ $('Validate Topic JSON').item.json.category }}",
+            "topic": "={{ $('Validate Topic JSON').item.json.topic }}",
+            "angle": "={{ $('Validate Topic JSON').item.json.angle }}",
+            "hook": "={{ $('LinkedIn Publish Adapter').item.json.source.hook }}",
+            "post_text": "={{ $('LinkedIn Publish Adapter').item.json.post_text }}",
+            "quote": "={{ $('LinkedIn Publish Adapter').item.json.image_quote }}",
+            "example": "={{ $('Validate Topic JSON').item.json.reason || '' }}",
+            "conclusion": "={{ $('LinkedIn Publish Adapter').item.json.source.image_quote || '' }}",
+            "visual_concept": "={{ $('Validate Topic JSON').item.json.image_concept || '' }}",
+            "published_at": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "topic",
+              "displayName": "topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "angle",
+              "displayName": "angle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hook",
+              "displayName": "hook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "post_text",
+              "displayName": "post_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "quote",
+              "displayName": "quote",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "example",
+              "displayName": "example",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "conclusion",
+              "displayName": "conclusion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "visual_concept",
+              "displayName": "visual_concept",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "published_at",
+              "displayName": "published_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "date",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1f7b54e7-ff09-4bc8-b772-945e72f0248c",
+      "name": "Save Post History",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4608,
+        -672
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{status:'REJECTED_OR_NEEDS_REGENERATION', reason:$json.final_reason || 'Quality/copyright gate failed', payload:$json}}];"
+      },
+      "id": "1990ca21-5386-4057-bb15-31e279a719b9",
+      "name": "Rejected / Regenerate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3936,
+        -400
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily 7 PM IST": {
+      "main": [
+        [
+          {
+            "node": "Workflow Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Settings": {
+      "main": [
+        [
+          {
+            "node": "Random Topic Selector",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Random Topic Selector": {
+      "main": [
+        [
+          {
+            "node": "Get Post History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Post History": {
+      "main": [
+        [
+          {
+            "node": "Build Previous Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Previous Posts": {
+      "main": [
+        [
+          {
+            "node": "Topic Selection AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Topic Selection AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Validate Topic JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Topic Selection AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "LinkedIn Writer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Copyright Fact Quality Gate",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Image Director Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Final Publisher Gate",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Topic JSON": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn Writer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn Writer Agent": {
+      "main": [
+        [
+          {
+            "node": "Copyright Fact Quality Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copyright Fact Quality Gate": {
+      "main": [
+        [
+          {
+            "node": "Parse Quality Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Quality Gate": {
+      "main": [
+        [
+          {
+            "node": "Quality Gate Passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quality Gate Passed?": {
+      "main": [
+        [
+          {
+            "node": "Image Director Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected / Regenerate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Director Agent": {
+      "main": [
+        [
+          {
+            "node": "Final Publisher Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Publisher Gate": {
+      "main": [
+        [
+          {
+            "node": "Parse Publisher Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Publisher Decision": {
+      "main": [
+        [
+          {
+            "node": "Publish?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish?": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn Publish Adapter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected / Regenerate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn Publish Adapter": {
+      "main": [
+        [
+          {
+            "node": "Generate Post Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Post Image": {
+      "main": [
+        [
+          {
+            "node": "Publish To LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish To LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Save Post History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "70bfe1a3-b7ab-4aa8-9a2f-2517d3d99255",
+  "meta": {
+    "instanceId": "315165778efe09cecd6ba483023cd97c65fa1725c055e04263defc1daee0e38e"
+  },
+  "nodeGroups": [],
+  "id": "2VQTVYtGhAdX15us",
+  "tags": []
+}
